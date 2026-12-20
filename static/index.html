@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b0b0d" />
+  <title>КиноПоток — видеохостинг</title>
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="topbar-left">
+        <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" type="button" aria-label="Меню">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a href="#/" class="brand" aria-label="КиноПоток — главная">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M7.5 4.75v14.5L19 12 7.5 4.75z"/></svg>
+          </span>
+          <span class="brand-text">КиноПоток</span>
+        </a>
+        <nav class="top-nav" id="topNav" aria-label="Основная навигация"></nav>
+      </div>
+
+      <form class="search-bar" id="globalSearchForm" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="text" id="globalSearchInput" placeholder="Поиск видео или авторов" autocomplete="off" />
+        <kbd class="search-kbd" id="searchKbdHint" aria-hidden="true">/</kbd>
+        <button type="button" class="search-clear hidden" id="globalSearchClear" aria-label="Очистить поиск">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </form>
+
+      <div class="topbar-right" id="topbarActions"></div>
+    </div>
+
+    <div class="mobile-nav-drawer hidden" id="mobileNavDrawer">
+      <nav class="mobile-nav-list" id="mobileNavList"></nav>
+    </div>
+  </header>
+
+  <main class="page-container" id="mainView">
+    <div class="loader-wrap"><div class="spinner"></div></div>
+  </main>
+
+  <div class="modal-backdrop hidden" id="authModal">
+    <div class="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+      <div class="modal-header">
+        <h2 id="authModalTitle">Вход</h2>
+        <button class="icon-btn" type="button" data-close-modal="authModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="auth-tabs">
+        <button class="auth-tab active" type="button" data-auth-tab="login">Вход</button>
+        <button class="auth-tab" type="button" data-auth-tab="register">Регистрация</button>
+      </div>
+      <div class="modal-body" id="authModalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="restrictionModal">
+    <div class="modal modal-md" role="dialog" aria-modal="true" aria-labelledby="restrictionModalTitle">
+      <div class="modal-header">
+        <h2 id="restrictionModalTitle">Статус видеоролика</h2>
+        <button class="icon-btn" type="button" data-close-modal="restrictionModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" id="restrictionModalBody"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop hidden" id="confirmModal">
+    <div class="modal modal-xs" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+      <div class="modal-header">
+        <h2 id="confirmModalTitle">Подтверждение</h2>
+        <button class="icon-btn" type="button" data-close-modal="confirmModal" aria-label="Закрыть">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="confirmModalMessage" class="modal-text"></p>
+        <div class="modal-actions">
+          <button class="btn btn-ghost" type="button" data-close-modal="confirmModal">Отмена</button>
+          <button class="btn btn-danger-solid" type="button" id="confirmModalOk">Удалить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="/static/app.js?v=3"></script>
+</body>
+</html>
