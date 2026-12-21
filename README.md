@@ -1,94 +1,66 @@
-# КиноПоток (видеохостинг)
+# КиноПоток
 
-Веб-сервис видеохостинга на FastAPI, SQLAlchemy и SQLite. Фронтенд сделан как SPA на обычных HTML, CSS и JS без внешних библиотек и CDN.
+Учебный видеохостинг на FastAPI, SQLAlchemy 2.0 и SQLite. Фронтенд сделан как SPA на обычных HTML, CSS и JS без библиотек и CDN.
 
-## Функционал
-
-- Регистрация, вход и выход. Пароли хешируются через `hashlib.scrypt` с солью. Сессии хранятся в SQLite (в таблице `sessions` лежит SHA-256 хеш токена) и работают через HttpOnly-cookie или `Authorization: Bearer <token>`.
-- Роли: `guest`, `user`, `admin`.
-- Загрузка видео потоком (без `python-multipart`). Метаданные передаются в URL-кодированных заголовках `X-Filename`, `X-Title`, `X-Description`, `X-Category`. Поддерживаются `.mp4`, `.webm`, `.mov` до 150 МБ, файлы сохраняются под UUID-именем. Длительность и JPEG-превью делаются через `ffmpeg`/`ffprobe`, при их отсутствии через OpenCV.
-- Воспроизведение с поддержкой HTTP Range (`206 Partial Content`, `Accept-Ranges: bytes`, `416 Range Not Satisfiable`).
-- Лайки и дизлайки с переключением и уникальным ограничением `(video_id, user_id)`.
-- Комментарии (новые сверху), удаление своих; админ может удалять любые.
-- Админ-панель: общая статистика, список всех видео вне зависимости от статуса, поиск/фильтры/сортировка, список пользователей, наложение и снятие ограничений (`active`, `age_restricted`, `hidden`, `blocked`) с обязательной причиной, датой и модератором.
-
-## Права по ролям
-
-| Действие | guest | user | admin |
-|---|:---:|:---:|:---:|
-| Просмотр каталога (`active`, `18+`) | да | да | да |
-| Воспроизведение открытых и `18+` видео | да | да | да |
-| Загрузка видео | нет | да | да |
-| Лайки и дизлайки | нет | да | да |
-| Комментарии | нет | да | да |
-| Удаление своих видео и комментариев | нет | да | да |
-| Раздел «Мои видео» и просмотр своих `hidden` | нет | да | да |
-| Админ-панель (все видео и пользователи) | нет | нет | да |
-| Ограничения на видео | нет | нет | да |
-| Удаление любых видео и комментариев | нет | нет | да |
-| Предпросмотр `blocked` видео | нет | нет | да |
-
-## Тестовые аккаунты
-
-Создаются автоматически при первом запуске:
-
-| Роль | Логин | Пароль | Имя |
-|---|---|---|---|
-| `admin` | `admin` | `admin123` | Администратор |
-| `user` | `alex` | `user123` | Алексей Волков |
-| `user` | `maria` | `user123` | Мария Соколова |
-
-## Структура
-
-```text
-videohost/
-├── app/
-│   ├── config.py        # Пути, лимиты, категории, поиск ffmpeg/ffprobe
-│   ├── database.py      # SQLAlchemy 2.0 и SQLite (WAL, foreign keys)
-│   ├── models.py        # User, SessionToken, Video, Reaction, Comment
-│   ├── migrations.py    # Миграции схемы SQLite (schema_migrations)
-│   ├── schemas.py       # Pydantic v2 схемы
-│   ├── security.py      # scrypt, сессии, проверка ролей
-│   ├── media.py         # Превью, длительность и демо-ролики
-│   ├── seed.py          # Наполнение БД тестовыми данными
-│   └── main.py          # REST API, Range-стриминг и раздача статики
-├── static/
-│   ├── index.html
-│   ├── styles.css
-│   └── app.js
-├── uploads/
-│   ├── videos/          # Загруженные файлы (UUID)
-│   └── thumbnails/      # JPEG-превью
-├── data/                # SQLite (videohost.db)
-├── requirements.txt
-└── README.md
-```
-
-## API
-
-- `GET /api/meta` - категории, форматы, лимиты.
-- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`
-- `GET /api/videos`, `GET /api/my/videos`, `POST /api/videos/upload`
-- `GET /api/videos/{id}`, `DELETE /api/videos/{id}`, `POST /api/videos/{id}/view`
-- `GET /api/videos/{id}/stream`, `GET /api/videos/{id}/thumbnail`
-- `POST /api/videos/{id}/reaction` (`1`, `-1`, `0`)
-- `GET /api/videos/{id}/comments`, `POST /api/videos/{id}/comments`, `DELETE /api/comments/{id}`
-- `GET /api/admin/stats`, `GET /api/admin/videos`, `PATCH /api/admin/videos/{id}/restriction`, `GET /api/admin/users`
-
-## Установка и запуск
+## Запуск
 
 ```bash
 pip install -r requirements.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
-Если файла `data/videohost.db` ещё нет, миграции применятся автоматически при старте сервера. Для обновления уже существующей БД запускайте миграции вручную:
+Swagger UI: `http://127.0.0.1:8001/docs`.
+
+Если `data/videohost.db` ещё нет, таблицы и миграции применятся сами при старте. Для уже существующей базы можно запустить вручную:
 
 ```bash
-python -m app.migrations           # применить неприменённые миграции
-python -m app.migrations --status  # посмотреть статус
+python -m app.migrations
+python -m app.migrations --status
 ```
 
-Swagger UI доступен по адресу `http://127.0.0.1:8001/docs`.
+Чтобы создавались превью и считалась длительность роликов, лучше чтобы в `PATH` были `ffmpeg` и `ffprobe` (если их нет, код использует OpenCV). `python-multipart` не нужен.
 
-Для работы с превью и длительностью загружаемых видео желательно, чтобы `ffmpeg` и `ffprobe` были в `PATH` (иначе используется OpenCV). Пакет `python-multipart` не нужен.
+## Тестовые аккаунты
+
+Создаются при первом запуске:
+
+| Роль | Логин | Пароль |
+| --- | --- | --- |
+| `admin` | `admin` | `admin123` |
+| `user` | `alex` | `user123` |
+| `user` | `maria` | `user123` |
+
+## Что есть
+
+- Регистрация, вход, выход. Пароли через `hashlib.scrypt` с солью. Сессии в SQLite (таблица `sessions`, хранится SHA-256 хеш токена), передаются через HttpOnly-cookie или `Authorization: Bearer <token>`.
+- Загрузка видео потоком (`POST /api/videos/upload`), метаданные идут в URL-кодированных заголовках `X-Filename`, `X-Title`, `X-Description`, `X-Category`. Форматы `.mp4`, `.webm`, `.mov`, лимит 150 МБ, сохраняются под UUID-именем.
+- Просмотр с поддержкой HTTP Range (`206 Partial Content`, `Accept-Ranges: bytes`, `416`).
+- Лайки и дизлайки (одна реакция на пару видео+пользователь), комментарии с удалением.
+- Админка: статистика, все видео независимо от статуса, поиск и фильтры, список пользователей, статусы ограничений (`active`, `age_restricted`, `hidden`, `blocked`) с причиной и датой.
+
+По правам:
+- `guest` может смотреть и открывать `active` и `18+` видео.
+- `user` дополнительно загружает видео, ставит реакции, пишет комментарии, видит свои `hidden` и может удалять свои ролики/комментарии.
+- `admin` видит все видео (включая `blocked`), ставит ограничения и может удалять любой контент.
+
+## Структура
+
+- `app/config.py` — пути, лимиты, категории, поиск ffmpeg/ffprobe
+- `app/database.py`, `app/models.py`, `app/migrations.py`, `app/schemas.py` — работа с SQLite, модели (`User`, `SessionToken`, `Video`, `Reaction`, `Comment`), миграции и Pydantic-схемы
+- `app/security.py` — `scrypt`, сессии, проверка ролей
+- `app/media.py`, `app/seed.py` — превью, длительность и демо-ролики
+- `app/main.py` — API, Range-стриминг и раздача статики
+- `static/` — `index.html`, `styles.css`, `app.js`
+- `uploads/videos/`, `uploads/thumbnails/` — загруженные файлы и превью
+- `data/` — `videohost.db`
+
+## Эндпоинты
+
+- `GET /api/meta`
+- `POST /api/auth/register`, `/api/auth/login`, `/api/auth/logout`, `GET /api/auth/me`
+- `GET /api/videos`, `GET /api/my/videos`, `POST /api/videos/upload`
+- `GET / DELETE /api/videos/{id}`, `POST /api/videos/{id}/view`
+- `GET /api/videos/{id}/stream`, `/api/videos/{id}/thumbnail`
+- `POST /api/videos/{id}/reaction` (`1`, `-1`, `0`)
+- `GET / POST /api/videos/{id}/comments`, `DELETE /api/comments/{id}`
+- `GET /api/admin/stats`, `/api/admin/videos`, `/api/admin/users`, `PATCH /api/admin/videos/{id}/restriction`
