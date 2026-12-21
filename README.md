@@ -30,7 +30,7 @@
 
 ## Тестовые аккаунты
 
-Создаются автоматически при первом запуске (вместе с 4 короткими демо-роликами в форматах `active`, `age_restricted` и `blocked`, комментариями и реакциями):
+Создаются автоматически при первом запуске:
 
 | Роль | Логин | Пароль | Имя |
 |---|---|---|---|
@@ -46,6 +46,7 @@ videohost/
 │   ├── config.py        # Пути, лимиты, категории, поиск ffmpeg/ffprobe
 │   ├── database.py      # SQLAlchemy 2.0 и SQLite (WAL, foreign keys)
 │   ├── models.py        # User, SessionToken, Video, Reaction, Comment
+│   ├── migrations.py    # Миграции схемы SQLite (schema_migrations)
 │   ├── schemas.py       # Pydantic v2 схемы
 │   ├── security.py      # scrypt, сессии, проверка ролей
 │   ├── media.py         # Превью, длительность и демо-ролики
@@ -81,6 +82,13 @@ pip install -r requirements.txt
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
+Если файла `data/videohost.db` ещё нет, миграции применятся автоматически при старте сервера. Для обновления уже существующей БД запускайте миграции вручную:
+
+```bash
+python -m app.migrations           # применить неприменённые миграции
+python -m app.migrations --status  # посмотреть статус
+```
+
 Swagger UI доступен по адресу `http://127.0.0.1:8001/docs`.
 
-Для работы с превью и длительностью видео желательно, чтобы `ffmpeg` и `ffprobe` были в `PATH` (иначе используется OpenCV). Пакет `python-multipart` не нужен.
+Для работы с превью и длительностью загружаемых видео желательно, чтобы `ffmpeg` и `ffprobe` были в `PATH` (иначе используется OpenCV). Пакет `python-multipart` не нужен.

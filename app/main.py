@@ -28,7 +28,8 @@ from app.config import (
     VIDEOS_DIR,
     ensure_directories,
 )
-from app.database import Base, engine, get_db
+from app.database import get_db
+from app.migrations import database_exists, run_migrations
 from app.media import generate_thumbnail, get_video_duration
 from app.models import Comment, Reaction, User, Video
 from app.schemas import (
@@ -67,11 +68,12 @@ MIME_BY_EXT = {
 RANGE_HEADER_RE = re.compile(r"^bytes=(\d*)-(\d*)$")
 
 
-# создаём таблицы и заливаем демо-данные при старте
+# если БД ещё нет — применяем миграции автоматически; для существующей БД запускаются вручную: python -m app.migrations
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     ensure_directories()
-    Base.metadata.create_all(bind=engine)
+    if not database_exists():
+        await run_in_threadpool(run_migrations)
     await run_in_threadpool(seed_database)
     yield
 
